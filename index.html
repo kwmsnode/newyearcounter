@@ -1,0 +1,217 @@
+<!-- このファイルはkwmsnodeの著作物です。以下のライセンスが適用されます。
+The MIT License
+Copyright 2026 kwmsnode
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. -->
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="common.css">
+    <title>年越しカウンター</title>
+</head>
+<body>
+    <header>
+        <h1>年越しカウンター<span style="font-size: 1.2rem;">by kwmsnode Development</span></h1>
+        <p id="message"></p>
+    </header>
+    <div class="header2">
+        <button onclick="showlicense()">このソフトウェアについて・ライセンスと法的な表示</button>
+        <div id="debugelements" hidden>
+            <button onclick="showdebug()">デバッグ</button>
+            <button onclick="hidedebug()">デバッグ状態を隠す</button>
+            <button onclick="location.reload()">再読み込みしてデバッグを終了</button>
+        </div>
+    </div>
+    <div class="content">
+        <h2>現在時刻</h2>
+        <div id="datearea" class="datearea">yyyy年mm月dd日</div>
+        <div id="timearea" class="timearea">hh:mm:ss</div>
+    </div>
+    <div class="content">
+        <h2>カウントダウン</h2>
+        <div style="width: 100%;font-size: 2rem;text-align: center;">年越しまで・・・</div>
+        <div id="counterarea" class="counterarea">読み込んでいます...</div>
+    </div>
+    <dialog id="effect" class="effect">
+        <h2>Happy New Year!!</h2>
+        <img src="./fireworks_bl.gif" style="height: 50vh;">
+        <p>今年もよい一年にしましょう!!</p>
+        <button onclick="closeeffect()">閉じる</button>
+    </dialog>
+    <dialog id="debugwindow" class="effect">
+        <h2>デバッグウインドウ</h2>
+        <p>カンマ区切りで変更後の日付情報を入力（例:2025年12月31日23時59分30秒 => 2025,12,31,23,59,30）</p>
+        <input id="debuginput" type="text"><br>
+        <button onclick="closedebug()">適用して閉じる</button>
+    </dialog>
+    <!-- プロプライエタリなアラート -->
+    <dialog id="proalert" class="effect">
+        <h2>情報</h2>
+        <p id="proalertmessage">カンマ区切りで変更後の日付情報を入力（例:2025年12月31日23時59分30秒 => 2025,12,31,23,59,30）</p>
+        <button onclick="closealert()">閉じる</button>
+    </dialog>
+    <script>
+        const datearea = document.getElementById('datearea');
+        const timearea = document.getElementById('timearea');
+        const counterarea = document.getElementById('counterarea');
+        let year;
+        let month;
+        let day;
+        let hour;
+        let minute;
+        let second;
+        let afternewyear = false;
+        updatedate();
+        applydate();
+
+        function openeffect(){
+            document.getElementById('effect').showModal();
+        }
+
+        function closeeffect(){
+            document.getElementById('effect').close();
+        }
+
+        function alwaysreload(){
+            updatedate();
+            applydate();
+            if(month == 12){
+                proalert('12月になりました。常時再読み込みモードを終了します。');
+                document.getElementById('message').innerHTML = '';
+                location.reload();
+            }
+        }
+
+        let alwreloadinterval;
+        if(month != 12){
+            proalert('本ソフトウェアは、年越し直前での利用を想定しています。<br>12月以外の月で利用される場合は、不具合を避けるため本ソフトウェアは常時再読み込みモードで起動します。<br>その場合、例えば28日で月末を迎える月であるにも関わらず、29日などの日付が表示されるというようなことが発生する可能性がありますが、通常は1秒以内に正しい表示に戻ります。');
+            document.getElementById('message').innerHTML = '常時再読み込みモード';
+            alwreloadinterval = setInterval(alwaysreload,1000);
+        }
+
+        function applydate() {
+            datearea.innerHTML = `${year}年${month}月${day}日`;
+            timearea.innerHTML = `${hour}:${minute}:${second}`
+        }
+        
+        function updatedate() {
+            const date = new Date();
+            year = date.getFullYear();
+            month = date.getMonth() + 1;
+            day = date.getDate();
+            hour = date.getHours();
+            minute = date.getMinutes();
+            second = date.getSeconds();
+        }
+
+        function advancetime(){
+            second++;
+            if(second == 60){
+                second = 0;
+                minute++;
+            }
+            if(minute == 60){
+                minute = 0;
+                hour++;
+            }
+            if(hour == 24){
+                hour = 0;
+                day++;
+            }
+            if(day == 32){
+                day = 1;
+                month++;
+            }
+            if(month == 13){
+                month = 1;
+                year++;
+            }
+            applydate();
+        }
+        setInterval(advancetime,1000);
+
+        function updatecount(){
+            if(afternewyear){
+                counterarea.innerHTML = 'Happy New Year!!';
+            }else if(month != 12 || day != 31 || hour != 23){
+                counterarea.innerHTML = '1時間以上あります';
+            }else{
+                const minuterest = 59 - minute;
+                const secondrest = 60 - second;
+                if(secondrest == 60){
+                    counterarea.innerHTML = `${minuterest + 1}分0秒`;
+                }else{
+                    counterarea.innerHTML = `${minuterest}分${secondrest}秒`;
+                }
+            }
+            if(month == 1 && day == 1 && hour == 0 && minute == 0){
+                if(!afternewyear){
+                    openeffect();
+                    afternewyear = true;
+                }
+            }
+        }
+        setInterval(updatecount,1000);
+
+        function showlicense(){
+            proalert('年越しカウンター Ver1.0.0<br>このソフトウェアは、kwmsnodeが開発し、MITライセンスのもと利用が許諾されています。詳しくは、製品のホームページをご覧ください。<br>製品のホームページ:\nhttps://kwms.f5.si/newyearconter<br>このソフトウェアで使用されている画像のクレジット:<br>サクソラまてりある<br>https://39sora.com/');
+        }
+
+        let debugcount = 0;
+        addEventListener('keydown', (event) => {
+            if(event.key == 'd'){
+                debugcount++;
+
+                let timer;
+                clearTimeout(timer);
+                timer = setTimeout( () => { debugcount = 0; }, 1000);
+                if (debugcount == 5) {
+                    clearInterval(alwreloadinterval);
+                    document.getElementById('message').innerHTML = 'デバッグモード（正常に動作させるために常時再読み込みモードが終了しました。）';
+                    document.getElementById('debugelements').hidden = false;
+                    proalert('デバッグモードに入りました。<br>終了するには「再読み込みしてデバッグを終了」をクリックします。<br><br>デバッグモードに入ったため、常時再読み込みモードが終了しました。現在が12月でない場合、日付表示がずれる可能性があります。その場合は、「再読み込みしてデバッグを終了」をクリックします。');
+                }
+            }
+        });
+
+        function hidedebug(){
+            document.getElementById('message').innerHTML = '';
+            document.getElementById('debugelements').hidden = true;
+            proalert('デバッグモードであることを30秒間隠します。');
+            function redebug(){
+                document.getElementById('message').innerHTML = 'デバッグモード（正常に動作させるために常時再読み込みモードが終了しました。）';
+                document.getElementById('debugelements').hidden = false;
+            }
+            setTimeout(redebug, 30000);
+        }
+
+        function showdebug(){
+            document.getElementById('debugwindow').showModal();
+        }
+
+        function closedebug(){
+            const req = document.getElementById('debuginput').value;
+            const reqlist = req.split(',');
+            year = reqlist[0];
+            month = reqlist[1];
+            day = reqlist[2];
+            hour = reqlist[3];
+            minute = reqlist[4];
+            second = reqlist[5];
+            document.getElementById('debugwindow').close();
+        }
+
+        function proalert(message){
+            document.getElementById('proalertmessage').innerHTML = message;
+            document.getElementById('proalert').showModal();
+        }
+
+        function closealert(){
+            document.getElementById('proalert').close();
+        }
+    </script>
+</body>
+</html>
